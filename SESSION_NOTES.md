@@ -6,6 +6,24 @@ Claude Code session anywhere), read this first; it has the context a plain
 `git log` won't give you. The technical protocol itself is in `PROTOCOL.md`,
 kept separate so it doesn't get buried in narrative.
 
+## 2026-12-08: question (c) done — class-weighted BCE on all six models
+
+**Where it ran: Verda (verda.com), not Colab.** No Colab G4 had been available for about 2 weeks, so on 7 Dec Ian rented a Verda 1× NVIDIA RTX PRO 6000 Blackwell Server Edition (96 GB, FIN-02, $3.149/h). It is the same GPU model as the Colab G4 and as Ark+'s training. `code/verda/` holds the scripts: `setup_server.sh` builds Colab's software versions (Python 3.12.13, torch 2.11.0+cu128, numpy 2.0.2, scikit-learn 1.6.1, transformers 5.13.1; albumentations 0.4.3 is built so the full package set loads, as on Colab). It downloads the same Kaggle CheXpert-small. It mounts a disk image at `/content/drive` and seeds it with the finished plain runs' records. `run_cw_verda.py` then executes `Run_All_ClassWeighted_Colab.ipynb` cells 1, 7, 9 and 11 unchanged; the md5-checked code comes from tag `protocol1-baselines-v1`. Speed matched the G4: Swin-L ran at 0.27 s/step.
+
+- **Runs:** all 5 baselines, `_protocol1_<key>_cw_screening`, seed 13, 20% subset, 30 epochs, started 05:22 UTC and finished 12:58 UTC on 8 Dec, with no errors. The status file is `results/verda_cw_20261208/runner_status_cw.json` and the full log is `cw_run.log`. `cw_run_attempt1/2.log` are two setup failures from before any training.
+- **Filed to the Mac:** `results/<key>/_protocol1_<key>_cw_screening/` (test predictions, gt.csv, epoch table, models.log), `_cw_screening_results.txt`, `_cw_screening_pos_weight.json`, and `env/env_*_20261208T*.json`. All 30 files are md5-identical to the server copies. Checkpoints went to `checkpoints/<key>/_protocol1_<key>_cw_screening_run_0.pth.tar`, md5-checked.
+- **Ark+'s class-weighted run (5 Aug) was downloaded from Michael's Drive** into `results/arkplus/_protocol1_arkplus_cw_screening/` (see its `SOURCE.txt`). It has one test block and 30 epoch rows, so it was not touched by the 5 Aug resume accident. Its checkpoint is still only on Drive.
+- **All 11 screening runs share the same test `gt.csv`** (md5 `46f65834…`).
+- **Validation-tuned thresholds for the 5 baseline class-weighted runs:** `run_cw_gaps_verda.py` ran `AllModels_Gaps_Colab.ipynb` cells 9 and 11 on Verda, changing only the registry to the cw runs. Validation AUC matched every checkpoint within 0.0001. Output: `results/gap1_cw/`. Ark+ has no screening-tier validation fit (plain or cw).
+- **`analysis/cw_comparison.py` (new):** paired patient-bootstrap for the class-weighted − plain test macro-AUC, plus AP/F1/ECE and the threshold-policy table. Output: `results/paper/class_weighted/table_cw_vs_plain.md`.
+
+**Result (screening tier, 1 seed per arm):**
+- Class weighting **lowered test macro-AUC for all six models**: by −0.007 to −0.014, and by −0.073 for Swin-L from scratch. Every 95% interval excludes 0. These intervals cover the test set only, not training variability.
+- It **worsened ECE for all six** (0.015–0.034 → 0.175–0.252).
+- At the fixed 0.5 threshold, F1 rises for all six (mean over the 5 classes: 0.19–0.35 → 0.35–0.47). Ark+ reproduces the abstract's figures: Atelectasis 0.0238 → 0.3305, Consolidation 0.0047 → 0.1914.
+- With validation-tuned thresholds (Youden or F1-optimal), plain BCE already reaches F1 0.40–0.45, and class-weighted gives the same or slightly less (0.36–0.45). So class weighting's F1 gain at 0.5 comes from shifting the operating point, which validation-tuned thresholding gives without retraining (open decision 5 below is answered).
+- Note for Ian: the abstract's Ark+ Consolidation 0.5-threshold F1 "0.01" comes out 0.0047 from the clean local plain run. The altered Drive checkpoint may explain it; the PDF does not change.
+
 ## 2026-11-12: analysis phase started (all six models trained)
 
 Plan, in order. It follows the submitted PDFs (golden rule) and the SPIE reviewer comments (`Reviewer Comment.png`):
