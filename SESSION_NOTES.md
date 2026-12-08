@@ -26,6 +26,10 @@ Done on 12 Nov:
   - It also writes `gap1/runs/<run>_val.csv` (validation labels and predictions) and `<run>_fit.json` (thresholds per policy, temperature, ECE, md5 of the test predictions used) so step 2 needs no GPU.
   - It checks that the validation macro-AUC recomputed from its own predictions equals `aucMAX` stored in each checkpoint (tolerance 0.002), and stops if not.
   - **Ark+'s runs are on Michael's Drive**, the baselines on Ian's. The notebook looks for a Drive shortcut `MyDrive/_protocol1_arkplus_headline` (folder id `1KBL5tYpszP7MUsbcndhBdHc_7h4sKuwQ`) and stops early with instructions if it is missing. Michael's headline checkpoints and prediction files all date from 4 Aug, before the 5 Aug accidental resume.
+- **7 Dec 2026: Gap #1 for all six models done** (`AllModels_Gaps_Colab.ipynb` on an **L4**, analysis only; Ian agreed L4 is fine for no-training work). Both checks passed: Figure 1 reproduced for Ark+ (e.g. seed 13 Youden 0.6631 / 0.8353), and every run's validation macro-AUC matched the checkpoint's `aucMAX` within 0.0002. Outputs filed to `results/gap1/` (`gap1_all_models.csv` + 34 `runs/` files; sizes match Drive). The 12 headline fit files' `test_pred_md5` equal the Mac's prediction files.
+- **`analysis/operating_points.py` (new):** sensitivity, specificity, FPR, PPV, NPV, F1 and accuracy per run and threshold policy, with patient-bootstrap CIs (thresholds fixed). It first reproduces Colab's sensitivity/F1/accuracy for all 36 run × policy rows. Output: `results/paper/operating_points/`.
+  - Every model shows the 0.5-threshold gap (sensitivity 0.22–0.34, specificity 0.93–0.97). Youden's J raises sensitivity to 0.75–0.85 at specificity 0.60–0.66 (FPR 0.34–0.40); PPV falls to 0.31–0.36.
+  - Temperature scaling raised ECE for all six models (0.009–0.028 → 0.066–0.080; T 1.49–1.83), so the submitted negative result is not specific to Ark+.
 - **Open:** the Mac's `checkpoints/` and `_archive/` folders were no longer in `SPIE-CAD/` on the evening of 12 Nov (root folder modified 21:02). Not moved by Claude; asked Ian.
 
 ## 2026-11-06: how the baseline runs work now
