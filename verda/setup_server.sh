@@ -23,7 +23,16 @@ if [ ! -x /root/venv/bin/python ]; then
   uv python install 3.12.13 || uv python install 3.12
   uv venv --seed /root/venv --python 3.12
   uv pip install --python /root/venv/bin/python --index-url https://download.pytorch.org/whl/cu128 torch==2.11.0 torchvision
-  uv pip install --python /root/venv/bin/python numpy==2.0.2 scikit-learn==1.6.1 transformers==5.13.1 pandas ipython kaggle matplotlib
+  uv pip install --python /root/venv/bin/python numpy==2.0.2 scikit-learn==1.6.1 transformers==5.13.1 pandas ipython kaggle six matplotlib
+fi
+# Keep numpy at Colab's 2.0.2: notebook cell 9's unpinned installs would otherwise upgrade it under the running kernel
+# (ImportError numpy._core.umath._center, 8 Dec 2026). albumentations 0.4.3 only builds with an old setuptools
+# (needs pkg_resources), so it is built without build isolation; cell 9 then finds the full package set, as on Colab.
+printf 'numpy==2.0.2\nsetuptools<81\n' > /root/constraints.txt
+export PIP_CONSTRAINT=/root/constraints.txt
+if ! /root/venv/bin/python -c "import albumentations" 2>/dev/null; then
+  /root/venv/bin/python -m pip install -q --break-system-packages "setuptools<70" wheel
+  /root/venv/bin/python -m pip install -q --break-system-packages --no-build-isolation albumentations==0.4.3 imgaug pretrainedmodels einops
 fi
 /root/venv/bin/python -c "import torch, sys; print('python', sys.version.split()[0], '| torch', torch.__version__, '| cuda ok:', torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 
@@ -39,15 +48,19 @@ fi
 ls /content/data
 
 echo "== 4. Results folder at /content/drive (stands in for Google Drive), with the finished plain runs' records"
-mkdir -p /root/drive_store /content/drive
-mountpoint -q /content/drive || mount --bind /root/drive_store /content/drive
+# Its own filesystem (a disk-image file), so Python's os.path.ismount() sees a mount as the notebooks require.
+# A bind mount of a folder on the same disk is not detected by ismount() (found on 8 Dec 2026).
+mkdir -p /content/drive
+if [ ! -f /root/drive.img ]; then truncate -s 60G /root/drive.img; mkfs.ext4 -q -F /root/drive.img; fi
+mountpoint -q /content/drive || mount -o loop /root/drive.img /content/drive
+/root/venv/bin/python -c "import os; assert os.path.ismount('/content/drive'), '/content/drive not seen as a mount'"
 # models.log, results files and test predictions of the finished plain runs, so they are skipped exactly as on Colab
-cp -rn "$B/seed/MyDrive" /content/drive/
+cp -r --update=none "$B/seed/MyDrive" /content/drive/
 mkdir -p /content/drive/MyDrive/chexpert_protocol_v1
-cp -n "$B/protocol1-baselines-v1.tar.gz" /content/   # the md5-checked code bundle (notebook cell 9 unpacks it)
+cp --update=none "$B/protocol1-baselines-v1.tar.gz" /content/   # the md5-checked code bundle (notebook cell 9 unpacks it)
 
 echo "== 5. Start the runs in tmux session 'cw' (log: $LOG)"
 if tmux has-session -t cw 2>/dev/null; then echo "tmux session 'cw' already running"; else
-  tmux new-session -d -s cw "cd /content && /root/venv/bin/ipython $B/run_cw_verda.py 2>&1 | tee -a $LOG"
+  tmux new-session -d -s cw "cd /content && PIP_CONSTRAINT=/root/constraints.txt /root/venv/bin/ipython $B/run_cw_verda.py 2>&1 | tee -a $LOG"
 fi
 echo "Started. Watch with:  tail -f $LOG     (or: tmux attach -t cw, then Ctrl-b d to leave it running)"
