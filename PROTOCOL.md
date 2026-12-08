@@ -40,13 +40,13 @@ Decisions taken under this rule on 2026-11-05:
   tier (2 seeds, 30 epochs, full train pool), real Ark+ pretrained weights,
   reported in `SPIE_Abstract/spie_supplemental.tex` Table 3. This is the
   paper's one confirmed, protocol-compliant number.
-- **SwinL, SwinB (V2), DenseNet-121, RadDino, ConvNeXtV2** have **not** been
-  run under this frozen protocol at all yet. What exists for them instead is
-  older **pilot** data (50 epochs, 1 seed, a different/non-frozen setup,
-  predates this protocol document) — reported separately in the same PDF's
-  Table 2, explicitly labeled non-comparable to Table 3. Running these 5
-  under the actual frozen protocol above is the largest piece of remaining
-  work (see `SESSION_NOTES.md`).
+- **SwinL, SwinB (V2), DenseNet-121, RadDino, ConvNeXtV2**: all five finished
+  under this frozen protocol on 12 Nov 2026 (`results/<model>/`). The older
+  **pilot** data for them (50 epochs, 1 seed, non-frozen setup) appears only in
+  the submitted PDF's Table 2. **Decided 7 Dec 2026: pilot results are not used
+  anywhere** (poster, manuscript, tables, figures); only frozen-protocol
+  results are reported, and nothing from `_archive/` is used. See
+  `SESSION_NOTES.md` → "2026-11-12: analysis phase started".
 - **Class-weighted BCE follow-up (Ark+ only, screening tier)**: a quick,
   separate proof-of-concept test — not part of the 6-way frozen comparison —
   reintroducing `pos_weight` (one of Ark+'s 3 stripped components) to check
